@@ -1,0 +1,392 @@
+<!--
+# Autor: A.A.C.
+# Fecha de creación: 20 de diciembre de 2025
+# Programa: Árbol de Navidad 3D Interactivo con Three.js
+-->
+
+<!DOCTYPE html> <!-- Declaro el tipo de documento como HTML5 -->
+<html>
+<head>
+    <title>Árbol de Navidad 3D</title>
+    <!-- Defino los estilos básicos para el canvas -->
+    <style>
+        body { margin: 0; } /* Elimino los márgenes del body */
+        canvas { display: block; } /* Configuro el canvas como bloque */
+    </style>
+</head>
+<body>
+    <audio id="bgMusic" loop autoplay>
+    <source src="images/Feliz Navidad, Mi Amor 🎄✨ La Canción Más Romántica En Esta Navidad Para Dedicar ❤️.mp3" type="audio/mpeg">
+    Tu navegador no soporta audio.
+</audio>
+
+    <!-- Incluyo la biblioteca Three.js desde CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Configuro la escena, cámara y renderizador básicos
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Establezco el fondo negro para la escena
+        scene.background = new THREE.Color(0x000000);
+
+        // Creo la geometría del árbol con forma de cono
+        const segments = 32;
+        const treeGeometry = new THREE.ConeGeometry(2.5, 7, segments);
+        const positionAttribute = treeGeometry.attributes.position;
+
+        // Añado irregularidades sutiles al árbol para hacerlo más realista
+        for (let i = 0; i < positionAttribute.count; i++) {
+            const x = positionAttribute.getX(i);
+            const y = positionAttribute.getY(i);
+            const z = positionAttribute.getZ(i);
+            
+            if (y < 3.4) {
+                positionAttribute.setX(i, x + (Math.random() - 0.5) * 0.15);
+                positionAttribute.setZ(i, z + (Math.random() - 0.5) * 0.15);
+            }
+        }
+
+        // Configuro el material del árbol con texturas y efectos
+        const treeMaterial = new THREE.MeshPhongMaterial({ 
+            color: 0x1a472a,  // Verde oscuro natural
+            shininess: 3,
+            roughness: 1,
+            transparent: true,
+            opacity: 0.98,
+            // Cargo texturas para dar realismo al árbol
+            map: new THREE.TextureLoader().load('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/terrain/grasslight-big.jpg'),
+            normalMap: new THREE.TextureLoader().load('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/terrain/grasslight-big-nm.jpg'),
+            displacementMap: new THREE.TextureLoader().load('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/terrain/grasslight-big-nm.jpg'),
+            displacementScale: 0.1,
+            displacementBias: -0.03
+        });
+
+        // Creo el mesh del árbol y lo añado a un grupo
+        const tree = new THREE.Mesh(treeGeometry, treeMaterial);
+        const treeGroup = new THREE.Group();
+        scene.add(treeGroup);
+        treeGroup.add(tree);
+        // Añado los adornos al árbol
+        const ornaments = createOrnaments();
+        treeGroup.add(ornaments);
+
+        // Añado la estrella al árbol
+        const star = createStar();
+        treeGroup.add(star);
+
+        function createFloatingImages() {
+    const group = new THREE.Group();
+
+    // Crea geometría y materiales de las imágenes
+    const geometry = new THREE.PlaneGeometry(5, 7); // ancho y alto del plano
+
+    const texture1 = new THREE.TextureLoader().load('images/navidad1.png');
+    const material1 = new THREE.MeshBasicMaterial({ map: texture1, transparent: true });
+
+    const texture2 = new THREE.TextureLoader().load('images/amor navidad.jpg');
+    const material2 = new THREE.MeshBasicMaterial({ map: texture2, transparent: true });
+
+    const plane1 = new THREE.Mesh(geometry, material1);
+    const plane2 = new THREE.Mesh(geometry, material2);
+
+    // Piso de nieve
+const snowFloorGeometry = new THREE.PlaneGeometry(70, 50);
+const snowFloorMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+const snowFloor = new THREE.Mesh(snowFloorGeometry, snowFloorMaterial);
+snowFloor.rotation.x = -Math.PI / 2;
+snowFloor.position.y = -3.5;
+scene.add(snowFloor);
+
+// Alfombra roja debajo del árbol
+const carpetGeometry = new THREE.CircleGeometry(3, 32);
+const carpetMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+const carpet = new THREE.Mesh(carpetGeometry, carpetMaterial);
+carpet.rotation.x = -Math.PI / 2;
+carpet.position.y = -3.49;
+scene.add(carpet);
+
+
+    // Posicionamos a los lados del árbol
+    plane1.position.set(-5, 2, 0); // izquierda
+    plane2.position.set(5, 2, 0);  // derecha
+
+    group.add(plane1);
+    group.add(plane2);
+
+    return group;
+}
+
+// Añadimos las imágenes flotantes a la escena
+const floatingImages = createFloatingImages();
+scene.add(floatingImages);
+
+
+        // Función para crear adornos en el árbol
+function createOrnaments(levels = 5, perLevel = 8) {
+    const ornamentGroup = new THREE.Group();
+    const colors = [0xff0000, 0xffff00, 0x0000ff, 0xffa500, 0xff69b4]; // rojo, amarillo, azul, naranja, rosa
+    
+    for (let l = 0; l < levels; l++) {
+        const height = (l / levels) * 7 - 3.5 + 0.3; // ajusta al rango del árbol
+        const radius = 2.5 * (1 - l / levels) * 0.9; // radio disminuye hacia la punta
+        
+        for (let i = 0; i < perLevel; i++) {
+            const angle = (i / perLevel) * Math.PI * 2;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+            const y = height;
+            
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const sphere = new THREE.Mesh(
+                new THREE.SphereGeometry(0.15, 12, 12),
+                new THREE.MeshStandardMaterial({ color })
+            );
+            sphere.position.set(x, y, z);
+            ornamentGroup.add(sphere);
+        }
+    }
+    return ornamentGroup;
+}
+
+// Función para crear una estrella en la punta
+function createStar() {
+    const star = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.4),
+        new THREE.MeshStandardMaterial({ color: 0xffff00, emissive: 0xffff33, emissiveIntensity: 1 })
+    );
+    star.position.set(0, 3.6, 0); // justo encima de la punta del árbol
+    return star;
+}
+
+        // Animación de imágenes flotantes
+const time = Date.now() * 0.001;
+floatingImages.children.forEach((plane, index) => {
+    plane.position.y = 2 + Math.sin(time + index) * 0.5; // sube y baja
+    plane.rotation.y = Math.sin(time + index) * 0.2;    // ligero giro
+});
+
+        
+        // Configuro la iluminación general de la escena
+        const mainLight = new THREE.SpotLight(0xFFFFFF, 0.8);
+        mainLight.position.set(10, 10, 10);
+        mainLight.angle = Math.PI / 4;
+        mainLight.penumbra = 0.2;
+        mainLight.decay = 1.5;
+        mainLight.distance = 150;
+        scene.add(mainLight);
+
+        // Añado luz ambiental para iluminación general
+        const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
+        scene.add(ambientLight);
+
+        // Posiciono la cámara
+        camera.position.z = 10;
+/*
+        // Configuro el control interactivo con el mouse y touch
+        let isDragging = false;
+        let previousX = 0;
+        let previousY = 0;
+
+        // Eventos para interacción con mouse
+        document.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            previousX = e.clientX;
+            previousY = e.clientY;
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const deltaX = e.clientX - previousX;
+                const deltaY = e.clientY - previousY;
+                
+                treeGroup.rotation.y += deltaX * 0.01;
+                treeGroup.rotation.x += deltaY * 0.01;
+                
+                previousX = e.clientX;
+                previousY = e.clientY;
+            }
+        });
+
+        // Eventos para interacción táctil
+        document.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            previousX = e.touches[0].clientX;
+            previousY = e.touches[0].clientY;
+        }, { passive: true });
+
+        document.addEventListener('touchend', () => {
+            isDragging = false;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (e) => {
+            if (isDragging) {
+                const deltaX = e.touches[0].clientX - previousX;
+                const deltaY = e.touches[0].clientY - previousY;
+                
+                treeGroup.rotation.y += deltaX * 0.01;
+                treeGroup.rotation.x += deltaY * 0.01;
+                
+                previousX = e.touches[0].clientX;
+                previousY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+*/
+        // Función para crear el efecto de nieve
+        function createSnow() {
+            const snowGeometry = new THREE.BufferGeometry();
+            const snowCount = 1500; // Aumentado para más densidad
+            const posArray = new Float32Array(snowCount * 3);
+            const velocityArray = new Float32Array(snowCount); // Array para velocidades individuales
+            const sizeArray = new Float32Array(snowCount);     // Array para tamaños variables
+            
+            for(let i = 0; i < snowCount * 3; i += 3) {
+                posArray[i] = (Math.random() - 0.5) * 30;     // Área más amplia en X
+                posArray[i + 1] = Math.random() * 20;         // Altura
+                posArray[i + 2] = (Math.random() - 0.5) * 30; // Área más amplia en Z
+                
+                // Velocidad y tamaño aleatorios para cada copo
+                velocityArray[i/3] = 0.02 + Math.random() * 0.03;
+                sizeArray[i/3] = 0.05 + Math.random() * 0.15;
+            }
+            
+            snowGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            
+            // Textura personalizada para los copos
+            const snowTexture = new THREE.TextureLoader().load('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/sprites/snowflake2.png');
+            
+            const snowMaterial = new THREE.PointsMaterial({
+                size: 0.2,
+                map: snowTexture,
+                transparent: true,
+                opacity: 0.8,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                vertexColors: false
+            });
+            
+            const snow = new THREE.Points(snowGeometry, snowMaterial);
+            
+            // Función de animación específica para la nieve
+            function animateSnow() {
+                const positions = snow.geometry.attributes.position.array;
+                
+                for(let i = 0; i < positions.length; i += 3) {
+                    // Movimiento vertical
+                    positions[i + 1] -= velocityArray[i/3];
+                    
+                    // Movimiento ondulatorio horizontal
+                    positions[i] += Math.sin(Date.now() * 0.001 + i) * 0.01;
+                    positions[i + 2] += Math.cos(Date.now() * 0.001 + i) * 0.01;
+                    
+                    // Reiniciar posición cuando llega abajo
+                    if(positions[i + 1] < -5) {
+                        positions[i + 1] = 15;
+                        positions[i] = (Math.random() - 0.5) * 30;
+                        positions[i + 2] = (Math.random() - 0.5) * 30;
+                    }
+                }
+                
+                snow.geometry.attributes.position.needsUpdate = true;
+                requestAnimationFrame(animateSnow);
+            }
+            
+            animateSnow();
+            return snow;
+        }
+
+        // Añado el efecto de nieve a la escena
+        const snow = createSnow();
+        scene.add(snow);
+
+        // Función para crear partículas decorativas en el árbol
+        function createTreeParticles() {
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particleCount = 15000;
+            const posArray = new Float32Array(particleCount * 3);
+            
+            for(let i = 0; i < particleCount * 3; i += 3) {
+                const height = Math.random() * 7;
+                const radiusMax = 2.8;
+                const radius = (radiusMax * (1 - Math.pow(height/7, 1.2))) + 0.1;
+                const angle = Math.random() * Math.PI * 2;
+                
+                const randomOffset = (Math.random() - 0.5) * 0.1;
+                
+                posArray[i] = Math.cos(angle) * radius + randomOffset;
+                posArray[i + 1] = height - 3.5;
+                posArray[i + 2] = Math.sin(angle) * radius + randomOffset;
+            }
+            
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            
+            const particlesMaterial = new THREE.PointsMaterial({
+                size: 0.1,     // Reducido de 0.12 a 0.1
+                color: 0x45a049,
+                transparent: true,
+                opacity: 0.98,  // Aumentado de 0.95 a 0.98
+                map: new THREE.TextureLoader().load('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/sprites/disc.png'),
+                alphaTest: 0.2,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            
+            return new THREE.Points(particlesGeometry, particlesMaterial);
+        }
+
+        // Añado las partículas decorativas al árbol
+        const treeParticles = createTreeParticles();
+        treeGroup.add(treeParticles);
+
+        // Función principal de animación
+        function animate() {
+            requestAnimationFrame(animate);
+            // Animo la rotación del árbol y los efectos
+            treeGroup.rotation.y += 0.001;
+            
+            // Animar partículas del árbol
+            const treeParticlePositions = treeParticles.geometry.attributes.position.array;
+            for(let i = 0; i < treeParticlePositions.length; i += 3) {
+                const time = Date.now() * 0.0005;
+                const offset = i * 0.05;
+                
+                treeParticlePositions[i] += Math.sin(time + offset) * 0.001;
+                treeParticlePositions[i + 2] += Math.cos(time + offset) * 0.001;
+            }
+            treeParticles.geometry.attributes.position.needsUpdate = true;
+            
+            // Efecto de brillo pulsante en las luces
+            const time = Date.now() * 0.001;
+            treeGroup.children.forEach(child => {
+                if (child instanceof THREE.PointLight && child !== mainLight) {
+                    child.intensity = 0.3 + Math.sin(time + child.position.x) * 0.1;
+                }
+            });
+            
+floatingImages.children.forEach((plane, index) => {
+    plane.position.y = 2 + Math.sin(time + index) * 0.5; // sube y baja
+    plane.rotation.y = Math.sin(time + index) * 0.2;    // ligero giro
+});
+
+            renderer.render(scene, camera);
+        }
+        
+        // Inicio la animación
+        animate();
+
+        // Manejo el redimensionamiento de la ventana
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
